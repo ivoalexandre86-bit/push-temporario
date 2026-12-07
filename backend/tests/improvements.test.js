@@ -248,10 +248,12 @@ describe('6. Gerente do projeto', () => {
     expect(inline.status).toBe(200);
   });
 
-  it('forbids non-admin roles from assigning managers', async () => {
-    await createUser(db, { name: 'Gerente Sem Permissão', email: 'pm.sem.permissao@empresa.com', roleKey: 'PROJECT_MANAGER' });
+  it('forbids non-admin roles from changing the manager of an existing project', async () => {
+    const pmId = await createUser(db, { name: 'Gerente Sem Permissão', email: 'pm.sem.permissao@empresa.com', roleKey: 'PROJECT_MANAGER' });
     const { cookie } = await login(app, 'pm.sem.permissao@empresa.com');
-    const res = await withAuth(request(app).post('/api/projects'), cookie).send({ name: 'Projeto PM', managerUserId: adminId });
+    const created = await withAuth(request(app).post('/api/projects'), cookie).send({ name: 'Projeto PM', managerUserId: pmId });
+    expect(created.status).toBe(201);
+    const res = await withAuth(request(app).patch(`/api/projects/${created.body.id}`), cookie).send({ managerUserId: adminId });
     expect(res.status).toBe(403);
   });
 });

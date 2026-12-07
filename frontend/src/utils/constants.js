@@ -29,6 +29,7 @@ export const IMPORT_EXCEPTION_LABELS = {
 export const PERMISSIONS = {
   USERS_MANAGE: 'users.manage',
   PROJECTS_MANAGE: 'projects.manage',
+  PROJECTS_CREATE: 'projects.create',
   AREAS_MANAGE: 'areas.manage',
   ACTIONS_VIEW: 'actions.view',
   ACTIONS_CREATE: 'actions.create',

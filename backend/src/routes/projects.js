@@ -74,17 +74,18 @@ router.get('/', async (req, res, next) => {
 // ------------------------------------------------------------------------
 // Project manager ("gerente do projeto") - stored in projects.manager_user_id
 // (FK to users). Eligible: active users whose role is Administrador or
-// Gerente de Projeto. Same field used by the Projetos grid filter "Gerente".
+// Gerente de Projeto, plus whoever is creating the project (any role allowed to
+// create one can manage their own project). Same field used by the Projetos grid filter "Gerente".
 // ------------------------------------------------------------------------
 const MANAGER_ROLES = ['ADMIN', 'PROJECT_MANAGER'];
 const MANAGER_REQUIRED_MESSAGE = 'Selecione o gerente do projeto.';
 
-async function loadEligibleManager(userId) {
+async function loadEligibleManager(userId, { creatorId } = {}) {
   const user = await db.get(`
     SELECT u.id, u.name, u.active, r.key AS role_key
     FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?
   `, userId);
-  if (!user || !user.active || !MANAGER_ROLES.includes(user.role_key)) {
+  if (!user || !user.active || !(MANAGER_ROLES.includes(user.role_key) || user.id === creatorId)) {
     throw new AppError(400, 'VALIDATION_ERROR', 'O gerente selecionado deve ser um usuário ativo com papel de Administrador ou Gerente de Projeto.', [{ path: 'managerUserId', message: 'Gerente inválido.' }]);
   }
   return user;
@@ -96,14 +97,14 @@ async function grantManagerScope(manager, projectId) {
   await db.run('INSERT INTO user_project_scope (user_id, project_id) VALUES (?, ?) ON CONFLICT (user_id, project_id) DO NOTHING', manager.id, projectId);
 }
 
-router.get('/manager-options', requirePermission(PERMISSIONS.PROJECTS_MANAGE), async (req, res, next) => {
+router.get('/manager-options', requirePermission(PERMISSIONS.PROJECTS_CREATE), async (req, res, next) => {
   try {
     const items = await db.all(`
       SELECT u.id, u.name, r.key AS role, r.name AS role_name
       FROM users u JOIN roles r ON r.id = u.role_id
-      WHERE u.active = 1 AND r.key IN (${MANAGER_ROLES.map(() => '?').join(',')})
+      WHERE u.active = 1 AND (r.key IN (${MANAGER_ROLES.map(() => '?').join(',')}) OR u.id = ?)
       ORDER BY u.name
-    `, ...MANAGER_ROLES);
+    `, ...MANAGER_ROLES, req.user.id);
     res.json({ items });
   } catch (err) { next(err); }
 });
@@ -219,22 +220,12 @@ const upsertSchema = z.object({
   notes: z.string().max(2000).optional().nullable(),
 });
 
-async function requireActiveProjectManager(userId) {
-  if (!userId) throw new AppError(400, 'VALIDATION_ERROR', 'Selecione um gerente para o projeto.');
-  const manager = await db.get(`
-    SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id
-    WHERE u.id = ? AND u.active = 1 AND r.key IN ('ADMIN','PROJECT_MANAGER')
-  `, userId);
-  if (!manager) throw new AppError(400, 'INVALID_PROJECT_MANAGER', 'Selecione um usuário ativo com papel de Administrador ou Gerente de Projeto.');
-}
-
-router.post('/', requirePermission(PERMISSIONS.PROJECTS_MANAGE), async (req, res, next) => {
+router.post('/', requirePermission(PERMISSIONS.PROJECTS_CREATE), async (req, res, next) => {
   try {
     const body = upsertSchema.parse(req.body);
-    await requireActiveProjectManager(body.managerUserId);
     const existing = await db.get('SELECT id FROM projects WHERE lower(name) = lower(?)', body.name);
     if (existing) throw new AppError(409, 'DUPLICATE', 'Já existe um projeto com este nome.');
-    const manager = await loadEligibleManager(body.managerUserId);
+    const manager = await loadEligibleManager(body.managerUserId, { creatorId: req.user.id });
     const info = await db.run(
       'INSERT INTO projects (name, description, manager_user_id, active, status, priority, notes, created_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
       body.name, body.description || null, manager.id, body.active === false ? 0 : 1, body.status || 'ANDAMENTO',
