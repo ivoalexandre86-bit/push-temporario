@@ -309,6 +309,7 @@ export default function ProjectsList() {
   const { filters, setFilters, clearAll, activeCount } = useProjectFilters();
   const [filtersCollapsed, toggleFilters] = useFiltersCollapsed();
   const canEdit = hasPermission(PERMISSIONS.PROJECTS_MANAGE);
+  const canCreate = hasPermission(PERMISSIONS.PROJECTS_CREATE);
   const lockedCols = COLUMNS.filter((c) => c.locked).map((c) => c.key);
   const [visibleCols, setVisibleCols] = usePersistentColumns(COLUMNS_STORAGE_KEY, COLUMNS, lockedCols);
   const shownColumns = COLUMNS.filter((c) => visibleCols.includes(c.key));
@@ -407,7 +408,7 @@ export default function ProjectsList() {
                 </span>
               )}
               <ClearFiltersButton onClear={clearAll} activeCount={activeCount} />
-              {canEdit && (
+              {canCreate && (
                 <button onClick={() => setShowNew(true)} className="px-3 py-1.5 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 shadow">
                   + Novo projeto
                 </button>
@@ -418,7 +419,7 @@ export default function ProjectsList() {
       </div>
 
       {projects.length === 0 ? (
-        <EmptyState title="Nenhum projeto disponível" description="Você ainda não tem acesso a nenhum projeto." />
+        <EmptyState title="Nenhum projeto disponível" description={canCreate ? 'Você ainda não tem acesso a nenhum projeto. Clique em “+ Novo projeto” para criar o seu.' : 'Você ainda não tem acesso a nenhum projeto.'} />
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
