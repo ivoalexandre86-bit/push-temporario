@@ -6,7 +6,7 @@ const PERMISSIONS = {
   USERS_MANAGE: 'users.manage',
   ROLES_MANAGE: 'roles.manage',
   PROJECTS_MANAGE: 'projects.manage',
-  PROJECTS_CREATE: 'projects.create', // every role except Visualizador
+  PROJECTS_CREATE: 'projects.create', // every role except Visualizador and Auditor (read-only)
   AREAS_MANAGE: 'areas.manage',
 
   ACTIONS_VIEW: 'actions.view',
@@ -82,7 +82,6 @@ const ROLE_PERMISSIONS = {
     PERMISSIONS.DASHBOARD_VIEW,
     PERMISSIONS.AUDIT_VIEW,
     PERMISSIONS.REPORTS_EXPORT,
-    PERMISSIONS.PROJECTS_CREATE,
   ],
 };
 

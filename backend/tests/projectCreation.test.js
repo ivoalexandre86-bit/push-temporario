@@ -3,7 +3,7 @@ const path = require('path');
 const request = require('supertest');
 const { initTestDb, closeTestDb, getDb, getApp, login, withAuth, createUser } = require('./helpers');
 
-// Every role except Visualizador can create projects and manage their own.
+// Every role except the read-only ones (Visualizador, Auditor) can create projects and manage their own.
 let app, db, adminId;
 const users = {};
 
@@ -27,7 +27,7 @@ afterAll(async () => {
 const post = (cookie, body) => withAuth(request(app).post('/api/projects'), cookie).send(body);
 
 describe('Project creation by role', () => {
-  it.each(['PROJECT_MANAGER', 'CONTRIBUTOR', 'AUDITOR'])('%s creates a project, manages it and sees it', async (role) => {
+  it.each(['PROJECT_MANAGER', 'CONTRIBUTOR'])('%s creates a project, manages it and sees it', async (role) => {
     const { id, cookie } = users[role];
     const me = await withAuth(request(app).get('/api/me'), cookie);
     expect(me.body.permissions).toContain('projects.create');
@@ -54,9 +54,11 @@ describe('Project creation by role', () => {
     expect(res.status).toBe(400);
   });
 
-  it('forbids viewers', async () => {
-    const { id, cookie } = users.VIEWER;
-    expect((await post(cookie, { name: 'Projeto do visualizador', managerUserId: id })).status).toBe(403);
+  it.each(['VIEWER', 'AUDITOR'])('forbids %s', async (role) => {
+    const { id, cookie } = users[role];
+    const me = await withAuth(request(app).get('/api/me'), cookie);
+    expect(me.body.permissions).not.toContain('projects.create');
+    expect((await post(cookie, { name: `Projeto de ${role}`, managerUserId: id })).status).toBe(403);
     expect((await withAuth(request(app).get('/api/projects/manager-options'), cookie)).status).toBe(403);
   });
 
@@ -65,6 +67,6 @@ describe('Project creation by role', () => {
     await db.exec(fs.readFileSync(path.join(__dirname, '../src/db/migrations/0010_projects_create_permission.sql'), 'utf8'));
     const rows = await db.all(`SELECT r.key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
       JOIN permissions p ON p.id = rp.permission_id WHERE p.key = 'projects.create' ORDER BY r.key`);
-    expect(rows.map((r) => r.key)).toEqual(['ADMIN', 'AUDITOR', 'CONTRIBUTOR', 'PROJECT_MANAGER']);
+    expect(rows.map((r) => r.key)).toEqual(['ADMIN', 'CONTRIBUTOR', 'PROJECT_MANAGER']);
   });
 });

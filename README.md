@@ -160,7 +160,7 @@ schema completo com todos os campos, tipos e constraints):
 | **Gerente de Projeto** | Projetos atribuídos a ele; pode criar, editar, atribuir, lançar horas, ver painéis e exportar dados dos projetos permitidos. |
 | **Colaborador** | Visualiza projetos permitidos; cria projetos próprios; edita apenas ações atribuídas a ele (status, horas reais, comentários, anexos). Lançamentos de horas reais de colaboradores entram como "pendente" até aprovação. |
 | **Visualizador** | Somente leitura em projetos permitidos, painéis, detalhes de ação e exportações. |
-| **Auditor** | Somente leitura em todos os registros e no histórico completo de auditoria; a única alteração permitida é criar projetos. |
+| **Auditor** | Somente leitura em todos os registros e no histórico completo de auditoria; não altera dados de negócio. |
 
 O controle é aplicado tanto na interface quanto na API — tentar acessar uma
 ação de outro projeto manipulando a URL/ID retorna `403 Forbidden` (validado
