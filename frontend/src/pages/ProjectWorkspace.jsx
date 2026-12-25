@@ -17,7 +17,7 @@ import { PERMISSIONS, STATUS_META, CHART_COLORS, PROJECT_STATUSES, PROJECT_STATU
 export default function ProjectWorkspace() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { hasPermission, canCreateActionIn } = useAuth();
   const toast = useToast();
   const [project, setProject] = useState(null);
   const [dashboard, setDashboard] = useState(null);
@@ -105,7 +105,7 @@ export default function ProjectWorkspace() {
               Listas do projeto
             </button>
           )}
-          {hasPermission(PERMISSIONS.ACTIONS_CREATE) && (
+          {canCreateActionIn(project) && (
             <button onClick={() => setShowNew(true)} className="px-3 py-1.5 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
               + Nova ação
             </button>

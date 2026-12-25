@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { PERMISSIONS } from '../utils/constants';
 
 const AuthContext = createContext(null);
 
@@ -51,8 +52,13 @@ export function AuthProvider({ children }) {
 
   const hasPermission = (key) => !!user?.permissions?.includes(key);
 
+  // Same rule as canCreateActionIn (backend rbac.js): who can't create actions
+  // everywhere can still add them to the projects they created.
+  const canCreateActionIn = (project) => hasPermission(PERMISSIONS.ACTIONS_CREATE)
+    || (hasPermission(PERMISSIONS.PROJECTS_CREATE) && !!project && project.created_by_user_id === user?.id);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refresh, hasPermission }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, refresh, hasPermission, canCreateActionIn }}>
       {children}
     </AuthContext.Provider>
   );

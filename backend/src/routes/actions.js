@@ -7,7 +7,7 @@ const { z } = require('zod');
 const { v4: uuidv4 } = require('uuid');
 const db = require('../db/connection');
 const { authenticate } = require('../middleware/auth');
-const { requirePermission, canAccessProject, allowedAreaIds } = require('../middleware/rbac');
+const { requirePermission, canAccessProject, canCreateActionIn, allowedAreaIds } = require('../middleware/rbac');
 const { PERMISSIONS } = require('../permissions');
 const { buildActionFilters, BASE_FROM } = require('../services/actionFilters');
 const { shapeAction, SINGLE_ACTION_SELECT, nextBusinessId } = require('../services/actionsService');
@@ -247,11 +247,11 @@ const createSchema = z.object({
   cancellationReason: z.string().optional().nullable(),
 });
 
-router.post('/', requirePermission(PERMISSIONS.ACTIONS_CREATE), async (req, res, next) => {
+router.post('/', async (req, res, next) => {
   try {
     const body = createSchema.parse(req.body);
     checkActionDateOrder(body);
-    if (!(await canAccessProject(req.user, body.projectId))) throw new AppError(403, 'FORBIDDEN', 'Você não tem acesso a este projeto.');
+    if (!(await canCreateActionIn(req.user, body.projectId))) throw new AppError(403, 'FORBIDDEN', 'Você não pode adicionar ações neste projeto.');
     if (!body.responsibleName && !body.assigneeUserId && !body.unassigned) {
       throw new AppError(400, 'VALIDATION_ERROR', 'Informe um responsável ou marque explicitamente como "sem responsável".');
     }

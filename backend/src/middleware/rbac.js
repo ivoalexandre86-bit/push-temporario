@@ -1,5 +1,5 @@
 const db = require('../db/connection');
-const { GLOBAL_SCOPE_ROLES } = require('../permissions');
+const { GLOBAL_SCOPE_ROLES, PERMISSIONS } = require('../permissions');
 
 const permCache = new Map();
 async function roleHasPermission(roleKey, permissionKey) {
@@ -69,6 +69,17 @@ async function canAccessProject(user, projectId) {
   return ids.includes(projectId);
 }
 
+/**
+ * Who may add actions to a project: roles with actions.create, in any project
+ * they can access; roles that can only create projects (Colaborador), just in
+ * the projects they created themselves.
+ */
+async function canCreateActionIn(user, projectId) {
+  if (await roleHasPermission(user.role_key, PERMISSIONS.ACTIONS_CREATE)) return canAccessProject(user, projectId);
+  if (!(await roleHasPermission(user.role_key, PERMISSIONS.PROJECTS_CREATE))) return false;
+  return !!(await db.get('SELECT id FROM projects WHERE id = ? AND created_by_user_id = ?', projectId, user.id));
+}
+
 module.exports = {
   requirePermission,
   roleHasPermission,
@@ -76,4 +87,5 @@ module.exports = {
   allowedProjectIds,
   allowedAreaIds,
   canAccessProject,
+  canCreateActionIn,
 };

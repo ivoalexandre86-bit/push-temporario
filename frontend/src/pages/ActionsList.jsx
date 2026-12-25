@@ -42,7 +42,7 @@ const STATUS_KPI_TONES = { ANDAMENTO: 'blue', 'EM ESTUDO': 'amber', 'CONCLUÍDO'
 const LOCKED_COLUMNS = COLUMNS.filter((c) => c.locked).map((c) => c.key);
 
 export default function ActionsList() {
-  const { user, hasPermission } = useAuth();
+  const { user, hasPermission, canCreateActionIn } = useAuth();
   const toast = useToast();
   const catalogs = useCatalogs();
   const { listsFor } = useProjectLists();
@@ -64,11 +64,12 @@ export default function ActionsList() {
   const [selected, setSelected] = useState(() => new Map());
   // Set before a reload that follows an inline edit, so the grid stays on screen.
   const quietReload = useRef(false);
-  const canCreate = hasPermission(PERMISSIONS.ACTIONS_CREATE);
+  const canCreateInProject = (projectId) => canCreateActionIn(catalogs.projects.find((p) => String(p.id) === String(projectId)));
   const [filtersCollapsed, toggleFilters] = useFiltersCollapsed();
   const [visibleCols, setVisibleCols] = usePersistentColumns('acoes.grid.columns', COLUMNS, LOCKED_COLUMNS);
   const navigate = useNavigate();
   const defaultProjectId = filters.projectId?.length === 1 ? filters.projectId[0] : undefined;
+  const canCreate = defaultProjectId ? canCreateInProject(defaultProjectId) : catalogs.projects.some(canCreateActionIn);
   // When this screen shows a single project (opening a project lands here),
   // offer its painel and its Listas.
   const cameFromProject = new URLSearchParams(asQueryString).get('projectId');
@@ -304,7 +305,7 @@ export default function ActionsList() {
                       {visibleCols.includes('updatedAt') && <td className="whitespace-nowrap muted tabular-nums">{formatDate(item.updatedAt)}</td>}
                       <td className="num whitespace-nowrap">
                         <AttachmentsMenu actionId={item.id} count={item.attachmentCount} />
-                        {canCreate && (
+                        {canCreateInProject(item.project.id) && (
                           <button
                             type="button"
                             onClick={(e) => {
@@ -367,7 +368,7 @@ export default function ActionsList() {
                     Selecionar
                   </label>
                 )}
-                {canCreate && quickFrom !== item.uuid ? (
+                {canCreateInProject(item.project.id) && quickFrom !== item.uuid ? (
                   <button onClick={() => setQuickFrom(item.uuid)} className="mt-1 text-xs text-blue-700 font-medium px-2 py-1">
                     + Nova ação a partir desta
                   </button>

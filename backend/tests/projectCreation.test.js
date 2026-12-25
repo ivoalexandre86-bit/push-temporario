@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const request = require('supertest');
-const { initTestDb, closeTestDb, getDb, getApp, login, withAuth, createUser } = require('./helpers');
+const { initTestDb, closeTestDb, getDb, getApp, login, withAuth, createUser, createArea, createProject, scopeUserToProject } = require('./helpers');
 
 // Every role except the read-only ones (Visualizador, Auditor) can create projects and manage their own.
 let app, db, adminId;
@@ -60,6 +60,30 @@ describe('Project creation by role', () => {
     expect(me.body.permissions).not.toContain('projects.create');
     expect((await post(cookie, { name: `Projeto de ${role}`, managerUserId: id })).status).toBe(403);
     expect((await withAuth(request(app).get('/api/projects/manager-options'), cookie)).status).toBe(403);
+  });
+
+  describe('adding actions', () => {
+    let areaId;
+    beforeAll(async () => { areaId = await createArea(db, 'Área Criação'); });
+    const addAction = (role, projectId) => withAuth(request(app).post('/api/actions'), users[role].cookie)
+      .send({ projectId, areaId, refMonth: '2026-01', description: 'Ação nova', status: 'ANDAMENTO', unassigned: true });
+
+    it('CONTRIBUTOR adds actions to a project they created, even when someone else manages it', async () => {
+      const own = await post(users.CONTRIBUTOR.cookie, { name: 'Ações próprias', managerUserId: adminId });
+      expect((await addAction('CONTRIBUTOR', own.body.id)).status).toBe(201);
+    });
+
+    it('CONTRIBUTOR cannot add actions to a project they can see but did not create', async () => {
+      const other = await createProject(db, 'Projeto compartilhado');
+      await scopeUserToProject(db, users.CONTRIBUTOR.id, other);
+      expect((await addAction('CONTRIBUTOR', other)).status).toBe(403);
+    });
+
+    it.each(['VIEWER', 'AUDITOR'])('%s cannot add actions, even to a project they created under another role', async (role) => {
+      const project = await createProject(db, `Antigo de ${role}`);
+      await db.run('UPDATE projects SET created_by_user_id = ? WHERE id = ?', users[role].id, project);
+      expect((await addAction(role, project)).status).toBe(403);
+    });
   });
 
   it('migration 0010 grants the permission on an existing database', async () => {

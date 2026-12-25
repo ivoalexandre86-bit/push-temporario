@@ -10,7 +10,7 @@ const PERMISSIONS = {
   AREAS_MANAGE: 'areas.manage',
 
   ACTIONS_VIEW: 'actions.view',
-  ACTIONS_CREATE: 'actions.create',
+  ACTIONS_CREATE: 'actions.create', // in any accessible project; see canCreateActionIn (rbac.js) for project creators
   ACTIONS_EDIT_ANY: 'actions.edit_any',
   ACTIONS_EDIT_ASSIGNED: 'actions.edit_assigned',
   ACTIONS_DELETE: 'actions.delete',
