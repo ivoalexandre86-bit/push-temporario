@@ -42,18 +42,27 @@ async function rewriteDescription(text) {
     );
   }
 
-  const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-5-20250929';
+  const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-6';
 
   let message;
   try {
     message = await client.messages.create({
       model,
-      max_tokens: 1200,
+      // Os modelos atuais "pensam" antes de responder e isso conta em max_tokens;
+      // effort baixo basta para reescrever um texto curto e responde mais rápido.
+      max_tokens: 16000,
+      output_config: { effort: 'low' },
       system: SYSTEM_PROMPT,
       messages: [{ role: 'user', content: `Reescreva o texto abaixo:\n\n${text}` }],
     });
   } catch (err) {
+    console.error(`[ai] falha na chamada ao modelo ${model}:`, err?.status || '', err?.message);
     throw new AppError(502, 'AI_REQUEST_FAILED', 'Não foi possível obter uma sugestão da IA agora. Tente novamente em instantes.');
+  }
+
+  // Texto cortado ou recusado não pode virar sugestão: aplicá-lo perderia conteúdo.
+  if (message?.stop_reason !== 'end_turn') {
+    throw new AppError(502, 'AI_INCOMPLETE_RESPONSE', 'A IA não conseguiu reescrever o texto completo. Tente novamente ou use um texto menor.');
   }
 
   const block = Array.isArray(message?.content) ? message.content.find((c) => c.type === 'text') : null;
