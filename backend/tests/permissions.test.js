@@ -66,6 +66,24 @@ describe('Project-level scoping', () => {
     expect(res.status).toBe(403);
   });
 
+  it('lists time entries only from projects the user can access', async () => {
+    const mine = await createAction(db, { projectId: projectA, areaId: areaA });
+    const other = await createAction(db, { projectId: projectB, areaId: areaA });
+    const { cookie: admin } = await login(app, 'admin@projetos.local');
+    for (const a of [mine, other]) {
+      const res = await withAuth(request(app).post('/api/time-entries'), admin).send({ actionId: a.businessId, entryDate: '2026-01-10', hours: 1, type: 'ACTUAL' });
+      expect(res.status).toBe(201);
+    }
+    const listed = async (email) => {
+      const { cookie } = await login(app, email);
+      return (await withAuth(request(app).get('/api/time-entries'), cookie)).body.items.map((e) => e.business_id);
+    };
+    expect(await listed('admin@projetos.local')).toEqual(expect.arrayContaining([mine.businessId, other.businessId]));
+    expect(await listed('pm.a@test.local')).toContain(mine.businessId);
+    expect(await listed('pm.a@test.local')).not.toContain(other.businessId);
+    expect(await listed('viewer.none@test.local')).toEqual([]);
+  });
+
   it('a user with no project scope sees zero actions rather than erroring', async () => {
     const { cookie } = await login(app, 'viewer.none@test.local');
     const res = await withAuth(request(app).get('/api/actions'), cookie);

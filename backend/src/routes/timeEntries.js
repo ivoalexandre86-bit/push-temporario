@@ -10,6 +10,8 @@ const { nowISO, isValidISODate } = require('../utils/dates');
 
 const ENTRY_DATE_MESSAGE = 'Data do lançamento inválida: use uma data real no formato dd/mm/aaaa.';
 
+const { allowedProjectIds, allowedAreaIds } = require('../middleware/rbac');
+
 const router = express.Router();
 router.use(authenticate);
 
@@ -135,6 +137,12 @@ router.get('/', requirePermission(PERMISSIONS.ACTIONS_VIEW), async (req, res, ne
     if (req.query.userId) { clauses.push('te.user_id = ?'); params.push(Number(req.query.userId)); }
     if (req.query.type) { clauses.push('te.type = ?'); params.push(req.query.type); }
     if (req.query.approvalStatus) { clauses.push('te.approval_status = ?'); params.push(req.query.approvalStatus); }
+    // Same access scope as the actions list.
+    for (const [column, ids] of [['a.project_id', await allowedProjectIds(req.user)], ['a.area_id', await allowedAreaIds(req.user)]]) {
+      if (ids === null) continue;
+      clauses.push(ids.length ? `${column} IN (${ids.map(() => '?').join(',')})` : '1=0');
+      params.push(...ids);
+    }
     const where = clauses.length ? clauses.join(' AND ') : '1=1';
     const rows = await db.all(`
       SELECT te.*, u.name AS user_name, a.business_id, a.description AS action_description
