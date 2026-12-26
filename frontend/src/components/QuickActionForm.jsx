@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { useProjectLists, isOffered } from '../hooks/useProjectLists';
@@ -15,7 +16,9 @@ import { AreaSelect, ResponsibleSelect } from './CatalogSelect';
  */
 function useQuickCreate(source, onCreated) {
   const toast = useToast();
-  const { projects, areas, people } = useCatalogs();
+  const { canCreateActionIn } = useAuth();
+  const { projects: allProjects, areas, people } = useCatalogs();
+  const projects = allProjects.filter(canCreateActionIn);
   const { listsFor } = useProjectLists(source.uuid);
   const [form, setForm] = useState(() => ({
     ...newActionDateDefaults(),

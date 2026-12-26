@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PROJECT_STATUSES, PROJECT_STATUS_META } from '../utils/constants';
 
 /**
  * Create (no `project`) or edit (`project` given) a project. The project
  * manager (managerUserId -> projects.manager_user_id) is required in both
- * cases; eligible users come from /projects/manager-options.
+ * cases; eligible users come from /projects/manager-options. On creation it
+ * defaults to the signed-in user, who can manage their own project.
  */
 export default function ProjectFormModal({ open, onClose, onCreated, onSaved, project }) {
   const toast = useToast();
+  const { user } = useAuth();
   const isEdit = Boolean(project);
-  const [form, setForm] = useState(() => toForm(project));
+  const [form, setForm] = useState(() => toForm(project, user?.id));
   const [managers, setManagers] = useState([]);
   const [managersError, setManagersError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -20,14 +23,14 @@ export default function ProjectFormModal({ open, onClose, onCreated, onSaved, pr
 
   useEffect(() => {
     if (!open) return;
-    setForm(toForm(project));
+    setForm(toForm(project, user?.id));
     setError('');
     setFieldErrors({});
     setManagersError('');
     api.get('/projects/manager-options')
       .then((d) => setManagers(d.items || []))
       .catch(() => { setManagers([]); setManagersError('Não foi possível carregar a lista de gerentes.'); });
-  }, [open, project]);
+  }, [open, project, user?.id]);
 
   if (!open) return null;
 
@@ -109,7 +112,7 @@ export default function ProjectFormModal({ open, onClose, onCreated, onSaved, pr
               )}
               {managers.map((u) => <option key={u.id} value={u.id}>{u.name} — {u.role_name}</option>)}
             </select>
-            <p className="text-xs text-gray-400 mt-1">Somente usuários ativos com papel de Administrador ou Gerente de Projeto. Um Gerente de Projeto selecionado passa a ter acesso a este projeto.</p>
+            <p className="text-xs text-gray-400 mt-1">{isEdit ? 'Somente usuários ativos com papel de Administrador ou Gerente de Projeto.' : 'Você ou um usuário ativo com papel de Administrador ou Gerente de Projeto.'} Um Gerente de Projeto selecionado passa a ter acesso a este projeto.</p>
           </Field>
 
           <Field label="Status" htmlFor="project-status">
@@ -140,8 +143,8 @@ function Field({ label, htmlFor, error, children }) {
   );
 }
 
-function toForm(project) {
-  if (!project) return { name: '', description: '', managerUserId: '', status: 'ANDAMENTO' };
+function toForm(project, defaultManagerId) {
+  if (!project) return { name: '', description: '', managerUserId: defaultManagerId ? String(defaultManagerId) : '', status: 'ANDAMENTO' };
   return {
     name: project.name || '',
     description: project.description || '',

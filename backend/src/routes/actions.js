@@ -7,7 +7,7 @@ const { z } = require('zod');
 const { v4: uuidv4 } = require('uuid');
 const db = require('../db/connection');
 const { authenticate } = require('../middleware/auth');
-const { requirePermission, canAccessProject, allowedAreaIds } = require('../middleware/rbac');
+const { requirePermission, canAccessProject, canCreateActionIn, canEditAction, allowedAreaIds } = require('../middleware/rbac');
 const { PERMISSIONS } = require('../permissions');
 const { buildActionFilters, BASE_FROM } = require('../services/actionFilters');
 const { shapeAction, SINGLE_ACTION_SELECT, nextBusinessId } = require('../services/actionsService');
@@ -107,7 +107,7 @@ router.get('/', async (req, res, next) => {
 
     const sortCol = sortBy === 'project_name' ? 'p.name' : sortBy === 'area_name' ? 'ar.name' : `a.${sortBy}`;
     const rows = await db.all(`
-      SELECT a.*, p.name AS project_name, ar.name AS area_name, au.name AS assignee_name,
+      SELECT a.*, p.name AS project_name, p.created_by_user_id AS project_created_by, ar.name AS area_name, au.name AS assignee_name,
              ah.planned_hours_total, ah.actual_hours_total,
              (SELECT COUNT(*) FROM attachments att WHERE att.action_uuid = a.uuid) AS attachment_count
       ${BASE_FROM}
@@ -151,7 +151,7 @@ router.get('/export', requirePermission(PERMISSIONS.REPORTS_EXPORT), async (req,
   try {
     const { where, params, filtersEcho } = await buildActionFilters(req.query, req.user);
     const rows = await db.all(`
-      SELECT a.*, p.name AS project_name, ar.name AS area_name, au.name AS assignee_name,
+      SELECT a.*, p.name AS project_name, p.created_by_user_id AS project_created_by, ar.name AS area_name, au.name AS assignee_name,
              ah.planned_hours_total, ah.actual_hours_total
       ${BASE_FROM}
       WHERE ${where}
@@ -247,11 +247,11 @@ const createSchema = z.object({
   cancellationReason: z.string().optional().nullable(),
 });
 
-router.post('/', requirePermission(PERMISSIONS.ACTIONS_CREATE), async (req, res, next) => {
+router.post('/', async (req, res, next) => {
   try {
     const body = createSchema.parse(req.body);
     checkActionDateOrder(body);
-    if (!(await canAccessProject(req.user, body.projectId))) throw new AppError(403, 'FORBIDDEN', 'Você não tem acesso a este projeto.');
+    if (!(await canCreateActionIn(req.user, body.projectId))) throw new AppError(403, 'FORBIDDEN', 'Você não pode adicionar ações neste projeto.');
     if (!body.responsibleName && !body.assigneeUserId && !body.unassigned) {
       throw new AppError(400, 'VALIDATION_ERROR', 'Informe um responsável ou marque explicitamente como "sem responsável".');
     }
@@ -324,10 +324,8 @@ router.patch('/:id', async (req, res, next) => {
     if (!before || before.deleted_at) throw new AppError(404, 'NOT_FOUND', 'Ação não encontrada.');
     if (!(await canAccessProject(req.user, before.project_id))) throw new AppError(403, 'FORBIDDEN', 'Você não tem acesso a esta ação.');
 
-    const canEditAny = ['ADMIN', 'PROJECT_MANAGER'].includes(req.user.role_key);
-    const canEditAssigned = req.user.role_key === 'CONTRIBUTOR' && before.assignee_user_id === req.user.id;
-    if (!canEditAny && !canEditAssigned) {
-      throw new AppError(403, 'FORBIDDEN', 'Você só pode editar ações atribuídas a você.');
+    if (!(await canEditAction(req.user, before))) {
+      throw new AppError(403, 'FORBIDDEN', 'Você só pode editar ações atribuídas a você ou de projetos que você criou.');
     }
 
     const body = updateSchema.parse(req.body);
@@ -364,6 +362,11 @@ router.patch('/:id', async (req, res, next) => {
         dueDate: body.dueDate !== undefined ? body.dueDate : before.due_date,
         completionDate: body.completionDate !== undefined ? body.completionDate : before.completion_date,
       });
+    }
+
+    // Moving an action into a project is the same as adding one there.
+    if (body.projectId !== undefined && body.projectId !== before.project_id && !(await canCreateActionIn(req.user, body.projectId))) {
+      throw new AppError(403, 'FORBIDDEN', 'Você não pode adicionar ações no projeto de destino.');
     }
 
     if (body.responsibleName !== undefined) {
@@ -478,10 +481,8 @@ router.post('/:id/rewrite-description', async (req, res, next) => {
     if (!before || before.deleted_at) throw new AppError(404, 'NOT_FOUND', 'Ação não encontrada.');
     if (!(await canAccessProject(req.user, before.project_id))) throw new AppError(403, 'FORBIDDEN', 'Você não tem acesso a esta ação.');
 
-    const canEditAny = ['ADMIN', 'PROJECT_MANAGER'].includes(req.user.role_key);
-    const canEditAssigned = req.user.role_key === 'CONTRIBUTOR' && before.assignee_user_id === req.user.id;
-    if (!canEditAny && !canEditAssigned) {
-      throw new AppError(403, 'FORBIDDEN', 'Você só pode editar ações atribuídas a você.');
+    if (!(await canEditAction(req.user, before))) {
+      throw new AppError(403, 'FORBIDDEN', 'Você só pode editar ações atribuídas a você ou de projetos que você criou.');
     }
 
     const body = rewriteSchema.parse(req.body || {});

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useCatalogs } from '../hooks/useCatalogs';
 import { STATUSES, STATUS_META } from '../utils/constants';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { isValidRefMonth, validateActionDates } from '../utils/dateValidation';
 import { newActionDateDefaults } from '../utils/dateDefaults';
@@ -9,7 +10,9 @@ import { AreaSelect, ResponsibleSelect } from './CatalogSelect';
 import { useProjectLists, isOffered } from '../hooks/useProjectLists';
 
 export default function ActionFormModal({ open, onClose, onCreated, defaultProjectId }) {
-  const { projects, areas, people } = useCatalogs();
+  const { canCreateActionIn } = useAuth();
+  const { projects: allProjects, areas, people } = useCatalogs();
+  const projects = allProjects.filter(canCreateActionIn);
   const { listsFor } = useProjectLists(open);
   const toast = useToast();
   const [form, setForm] = useState(() => emptyForm(defaultProjectId));

@@ -7,6 +7,13 @@ npm-debug.log*
 .env
 backend/.env
 
+# Local helper scripts with tokens/passwords written inside - never commit these.
+/configurar-ambiente-teste.ps1
+/enviar-dados-para-producao.ps1
+/redefinir-senha-demo.ps1
+/rodar-seed-producao.ps1
+/log-iniciar-sistema.txt
+
 # Local SQLite artifacts from the pre-Postgres version of this app
 # (kept out of git even if they still exist on disk locally).
 backend/data/*.db

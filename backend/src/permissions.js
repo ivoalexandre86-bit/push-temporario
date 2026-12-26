@@ -6,10 +6,11 @@ const PERMISSIONS = {
   USERS_MANAGE: 'users.manage',
   ROLES_MANAGE: 'roles.manage',
   PROJECTS_MANAGE: 'projects.manage',
+  PROJECTS_CREATE: 'projects.create', // every role except Visualizador and Auditor (read-only)
   AREAS_MANAGE: 'areas.manage',
 
   ACTIONS_VIEW: 'actions.view',
-  ACTIONS_CREATE: 'actions.create',
+  ACTIONS_CREATE: 'actions.create', // in any accessible project; see canCreateActionIn (rbac.js) for project creators
   ACTIONS_EDIT_ANY: 'actions.edit_any',
   ACTIONS_EDIT_ASSIGNED: 'actions.edit_assigned',
   ACTIONS_DELETE: 'actions.delete',
@@ -60,6 +61,7 @@ const ROLE_PERMISSIONS = {
     PERMISSIONS.DASHBOARD_VIEW,
     PERMISSIONS.REPORTS_EXPORT,
     PERMISSIONS.AREAS_MANAGE,
+    PERMISSIONS.PROJECTS_CREATE,
   ],
   [ROLES.CONTRIBUTOR]: [
     PERMISSIONS.ACTIONS_VIEW,
@@ -68,6 +70,7 @@ const ROLE_PERMISSIONS = {
     PERMISSIONS.COMMENTS_CREATE,
     PERMISSIONS.ATTACHMENTS_CREATE,
     PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.PROJECTS_CREATE,
   ],
   [ROLES.VIEWER]: [
     PERMISSIONS.ACTIONS_VIEW,
