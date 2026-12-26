@@ -202,7 +202,7 @@ router.get('/:id', async (req, res, next) => {
 const PROJECT_STATUSES = ['ANDAMENTO', 'CONCLUÍDO', 'CANCELADO', 'PARADO'];
 const PRIORITY_MESSAGE = 'A prioridade deve ser um número inteiro de 1 a 999 (1 = mais prioritário).';
 
-const managerIdSchema = z.number({ required_error: MANAGER_REQUIRED_MESSAGE, invalid_type_error: MANAGER_REQUIRED_MESSAGE })
+const managerIdSchema = z.number({ error: MANAGER_REQUIRED_MESSAGE })
   .int(MANAGER_REQUIRED_MESSAGE).positive(MANAGER_REQUIRED_MESSAGE);
 
 // Creating a project requires a manager; on updates the manager is optional
@@ -215,7 +215,7 @@ const upsertSchema = z.object({
   active: z.boolean().optional(),
   status: z.enum(PROJECT_STATUSES).optional(),
   // 1 = highest priority.
-  priority: z.number({ invalid_type_error: PRIORITY_MESSAGE }).int(PRIORITY_MESSAGE).min(1, PRIORITY_MESSAGE).max(999, PRIORITY_MESSAGE).optional().nullable(),
+  priority: z.number({ error: PRIORITY_MESSAGE }).int(PRIORITY_MESSAGE).min(1, PRIORITY_MESSAGE).max(999, PRIORITY_MESSAGE).optional().nullable(),
   notes: z.string().max(2000).optional().nullable(),
 });
 

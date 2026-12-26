@@ -233,7 +233,7 @@ router.get('/:id', async (req, res, next) => {
 const createSchema = z.object({
   projectId: z.number(),
   areaId: z.number(),
-  refMonth: z.string({ required_error: 'Informe o mês de referência.' }).refine(isValidRefMonth, REF_MONTH_MESSAGE),
+  refMonth: z.string({ error: 'Informe o mês de referência.' }).refine(isValidRefMonth, REF_MONTH_MESSAGE),
   description: z.string().min(3, 'Descreva a ação com ao menos 3 caracteres.'),
   responsibleName: z.string().optional().nullable(),
   unassigned: z.boolean().optional(),
@@ -415,7 +415,7 @@ router.patch('/:id', async (req, res, next) => {
 // ------------------------------------------------------------------------
 const GRID_ADJUSTMENT_NOTE = 'Ajuste de horas reais pelo grid de ações';
 const actualHoursSchema = z.object({
-  actualHours: z.number({ invalid_type_error: 'Informe as horas reais.' }).nonnegative('As horas reais não podem ser negativas.').max(100000),
+  actualHours: z.number({ error: 'Informe as horas reais.' }).nonnegative('As horas reais não podem ser negativas.').max(100000),
 });
 
 router.put('/:id/actual-hours', requirePermission(PERMISSIONS.HOURS_EDIT), async (req, res, next) => {
