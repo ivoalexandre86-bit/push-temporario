@@ -1,3 +1,4 @@
+const http = require('http');
 const request = require('supertest');
 const { initTestDb, closeTestDb, getDb, getApp, login, withAuth, createProject, createArea, createUser, createAction, scopeUserToProject } = require('./helpers');
 
@@ -59,5 +60,43 @@ describe('POST /api/actions/:id/rewrite-description (Melhoria 5)', () => {
     const action = await createAction(db, { projectId: proj, areaId: area, description: '' });
     const res = await withAuth(request(app).post(`/api/actions/${action.businessId}/rewrite-description`), adminCookie).send({ text: '   ' });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('aiService with a fake Anthropic API', () => {
+  const { rewriteDescription } = require('../src/services/aiService');
+  let server, reply, received;
+
+  beforeAll(async () => {
+    server = http.createServer((req, res) => {
+      let raw = '';
+      req.on('data', (d) => { raw += d; });
+      req.on('end', () => {
+        received = JSON.parse(raw);
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: received.model, usage: { input_tokens: 1, output_tokens: 1 }, ...reply }));
+      });
+    });
+    await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+    process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${server.address().port}`;
+    process.env.ANTHROPIC_API_KEY = 'chave-de-teste';
+    delete process.env.ANTHROPIC_MODEL;
+  });
+
+  afterAll(async () => {
+    delete process.env.ANTHROPIC_BASE_URL;
+    delete process.env.ANTHROPIC_API_KEY;
+    await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
+  });
+
+  it('uses a current model and reads the text after the thinking block', async () => {
+    reply = { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: ' Texto melhor. ' }] };
+    expect(await rewriteDescription('texto ruim')).toBe('Texto melhor.');
+    expect(received).toMatchObject({ model: 'claude-sonnet-5-6', output_config: { effort: 'low' } });
+  });
+
+  it.each(['max_tokens', 'refusal'])('never offers a partial text as a suggestion (%s)', async (stopReason) => {
+    reply = { stop_reason: stopReason, content: [{ type: 'text', text: 'Texto pela met' }] };
+    await expect(rewriteDescription('texto ruim')).rejects.toMatchObject({ code: 'AI_INCOMPLETE_RESPONSE' });
   });
 });

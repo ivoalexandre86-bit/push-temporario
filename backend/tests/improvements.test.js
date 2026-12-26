@@ -76,16 +76,22 @@ describe('1. Acesso seguro e padrões de produção', () => {
 
   it('reports missing/weak production configuration without echoing secrets', () => {
     expect(productionConfigProblems({ NODE_ENV: 'development' })).toEqual([]);
-    const problems = productionConfigProblems({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', JWT_SECRET: 'segredo-fraco', ADMIN_MIGRATE_TOKEN: 'tok-xyz' });
-    expect(problems).toHaveLength(2);
-    expect(problems.join(' ')).not.toMatch(/segredo-fraco|tok-xyz/);
+    const problems = productionConfigProblems({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', JWT_SECRET: 'segredo-fraco' });
+    expect(problems).toHaveLength(1);
+    expect(problems.join(' ')).not.toMatch(/segredo-fraco/);
     expect(productionConfigProblems({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', JWT_SECRET: 'x'.repeat(48) })).toEqual([]);
     expect(productionConfigProblems({ NODE_ENV: 'production' })).toHaveLength(2);
   });
 
-  it('keeps the temporary admin endpoints disabled without a strong ADMIN_MIGRATE_TOKEN', async () => {
-    const res = await request(app).post('/api/admin/run-seed').set('Authorization', 'Bearer qualquer');
-    expect(res.status).toBe(404);
+  it.each(['run-seed', 'reset-password', 'migrate-data'])('no longer exposes the temporary endpoint /api/admin/%s, even with ADMIN_MIGRATE_TOKEN set', async (endpoint) => {
+    const token = 'x'.repeat(48);
+    process.env.ADMIN_MIGRATE_TOKEN = token;
+    try {
+      const res = await request(app).post(`/api/admin/${endpoint}`).set('Authorization', `Bearer ${token}`).send({});
+      expect(res.status).toBe(404);
+    } finally {
+      delete process.env.ADMIN_MIGRATE_TOKEN;
+    }
   });
 });
 

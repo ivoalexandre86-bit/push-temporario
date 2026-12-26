@@ -66,6 +66,24 @@ describe('Project-level scoping', () => {
     expect(res.status).toBe(403);
   });
 
+  it('lists time entries only from projects the user can access', async () => {
+    const mine = await createAction(db, { projectId: projectA, areaId: areaA });
+    const other = await createAction(db, { projectId: projectB, areaId: areaA });
+    const { cookie: admin } = await login(app, 'admin@projetos.local');
+    for (const a of [mine, other]) {
+      const res = await withAuth(request(app).post('/api/time-entries'), admin).send({ actionId: a.businessId, entryDate: '2026-01-10', hours: 1, type: 'ACTUAL' });
+      expect(res.status).toBe(201);
+    }
+    const listed = async (email) => {
+      const { cookie } = await login(app, email);
+      return (await withAuth(request(app).get('/api/time-entries'), cookie)).body.items.map((e) => e.business_id);
+    };
+    expect(await listed('admin@projetos.local')).toEqual(expect.arrayContaining([mine.businessId, other.businessId]));
+    expect(await listed('pm.a@test.local')).toContain(mine.businessId);
+    expect(await listed('pm.a@test.local')).not.toContain(other.businessId);
+    expect(await listed('viewer.none@test.local')).toEqual([]);
+  });
+
   it('a user with no project scope sees zero actions rather than erroring', async () => {
     const { cookie } = await login(app, 'viewer.none@test.local');
     const res = await withAuth(request(app).get('/api/actions'), cookie);
@@ -105,6 +123,26 @@ describe('Role-based write permissions', () => {
       projectId: projectA, areaId: areaA, refMonth: '2026-01', description: 'Nova ação de PM', status: 'ANDAMENTO', responsibleName: 'Fulano',
     });
     expect(res.status).toBe(201);
+  });
+
+  it('a Project Manager cannot move an action to a project outside their scope', async () => {
+    const { cookie } = await login(app, 'pm.a@test.local');
+    const action = await createAction(db, { projectId: projectA, areaId: areaA });
+    const patch = (projectId) => withAuth(request(app).patch(`/api/actions/${action.businessId}`), cookie).send({ projectId });
+    expect((await patch(projectB)).status).toBe(403);
+    expect((await db.get('SELECT project_id FROM actions WHERE uuid = ?', action.uuid)).project_id).toBe(projectA);
+    expect((await patch(projectA)).status).toBe(200);
+  });
+
+  it('a Project Manager can move an action between their own projects', async () => {
+    const pmId = (await db.get("SELECT id FROM users WHERE email = 'pm.a@test.local'")).id;
+    const target = await createProject(db, 'Projeto Destino');
+    await scopeUserToProject(db, pmId, target);
+    const { cookie } = await login(app, 'pm.a@test.local');
+    const action = await createAction(db, { projectId: projectA, areaId: areaA });
+    const res = await withAuth(request(app).patch(`/api/actions/${action.businessId}`), cookie).send({ projectId: target });
+    expect(res.status).toBe(200);
+    expect(res.body.project.id).toBe(target);
   });
 
   it('a Project Manager cannot create an action in a project outside their scope', async () => {

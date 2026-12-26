@@ -331,6 +331,9 @@ router.patch('/:id', async (req, res, next) => {
     }
 
     const body = updateSchema.parse(req.body);
+    if (body.projectId !== undefined && body.projectId !== before.project_id && !(await canAccessProject(req.user, body.projectId))) {
+      throw new AppError(403, 'FORBIDDEN', 'Você não tem acesso ao projeto de destino.');
+    }
     if (body.unassigned) { body.responsibleName = null; body.assigneeUserId = null; }
     for (const k of ['startDate', 'dueDate', 'completionDate']) if (body[k] === '') body[k] = null;
 

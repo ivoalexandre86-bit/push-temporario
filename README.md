@@ -387,10 +387,8 @@ dessas etapas já vêm resolvidas pelo `render.yaml`, marcadas abaixo):
       `*@projetos.local` são recusados com `NODE_ENV=production`, salvo
       `ALLOW_DEMO_LOGIN=true`. Crie usuários reais (tela **Usuários**) antes
       de publicar.
-- [ ] **`ADMIN_MIGRATE_TOKEN`**: os endpoints temporários `/api/admin/*` só
-      funcionam com essa variável (32+ caracteres) definida no painel do
-      Render. O valor antigo esteve versionado no `render.yaml` — considere-o
-      exposto: troque-o ou apague a variável quando a migração terminar.
+- [ ] **`ADMIN_MIGRATE_TOKEN`**: os endpoints temporários `/api/admin/*` foram
+      removidos e nada mais lê essa variável. Apague-a do painel do Render.
 - [ ] **Senhas dos 5 usuários de demonstração** (`admin@projetos.local` e os
       demais — ver [Contas de demonstração](#contas-de-demonstração)): a
       senha padrão `Mudar@123` é pública (está neste README). O

@@ -76,9 +76,6 @@ function productionConfigProblems(env = process.env) {
   } else if (env.JWT_SECRET.length < MIN_SECRET_LENGTH || KNOWN_PLACEHOLDER_SECRETS.has(env.JWT_SECRET)) {
     problems.push(`JWT_SECRET inseguro: use um valor aleatório com ao menos ${MIN_SECRET_LENGTH} caracteres.`);
   }
-  if (env.ADMIN_MIGRATE_TOKEN && env.ADMIN_MIGRATE_TOKEN.length < MIN_SECRET_LENGTH) {
-    problems.push(`ADMIN_MIGRATE_TOKEN muito curto: use ao menos ${MIN_SECRET_LENGTH} caracteres ou remova a variável.`);
-  }
   return problems;
 }
 
@@ -93,7 +90,6 @@ function assertProductionConfig(env = process.env) {
 module.exports = {
   DEMO_ACCOUNTS,
   DEV_DEMO_PASSWORD,
-  MIN_SECRET_LENGTH,
   isProduction,
   isDemoEmail,
   demoLoginAllowed,
