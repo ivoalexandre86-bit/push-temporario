@@ -40,7 +40,7 @@ function shapeAction(row) {
   return {
     uuid: row.uuid,
     id: row.business_id,
-    project: { id: row.project_id, name: row.project_name },
+    project: { id: row.project_id, name: row.project_name, createdByUserId: row.project_created_by },
     area: { id: row.area_id, name: row.area_name },
     refMonth: row.ref_month,
     refMonthRaw: row.ref_month_raw,
@@ -78,7 +78,7 @@ function round2(n) {
 }
 
 const SINGLE_ACTION_SELECT = `
-  SELECT a.*, p.name AS project_name, ar.name AS area_name, au.name AS assignee_name,
+  SELECT a.*, p.name AS project_name, p.created_by_user_id AS project_created_by, ar.name AS area_name, au.name AS assignee_name,
          ah.planned_hours_total, ah.actual_hours_total
   FROM actions a
   JOIN projects p ON p.id = a.project_id

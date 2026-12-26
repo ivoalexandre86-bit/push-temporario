@@ -42,7 +42,7 @@ const STATUS_KPI_TONES = { ANDAMENTO: 'blue', 'EM ESTUDO': 'amber', 'CONCLUÍDO'
 const LOCKED_COLUMNS = COLUMNS.filter((c) => c.locked).map((c) => c.key);
 
 export default function ActionsList() {
-  const { user, hasPermission, canCreateActionIn } = useAuth();
+  const { user, hasPermission, canCreateActionIn, canEditAction } = useAuth();
   const toast = useToast();
   const catalogs = useCatalogs();
   const { listsFor } = useProjectLists();
@@ -93,9 +93,11 @@ export default function ActionsList() {
     return () => { cancelled = true; };
   }, [asQueryString, page, pageSize, sortBy, sortDir, reloadKey]);
 
+  // A row can only be moved to a project where the user may add actions.
+  const gridCatalogs = { ...catalogs, projects: catalogs.projects.filter(canCreateActionIn) };
   const canEditAny = hasPermission(PERMISSIONS.ACTIONS_EDIT_ANY);
   const canEditAssigned = hasPermission(PERMISSIONS.ACTIONS_EDIT_ASSIGNED);
-  const canEditRow = (item) => canEditAny || (canEditAssigned && item.assignee?.id === user?.id);
+  const canEditRow = canEditAction;
 
   // Inline edit from the grid: save, show the new values at once, then refresh
   // quietly so KPIs, flags and the order follow. Resolves to false on error.
@@ -299,7 +301,7 @@ export default function ActionsList() {
                         canEdit={canEditRow(item)}
                         save={(patch) => saveInline(item, patch)}
                         saveActualHours={canEditActualHours ? (h) => saveActualHoursInline(item, h) : undefined}
-                        catalogs={catalogs}
+                        catalogs={gridCatalogs}
                         listsFor={listsFor}
                       />
                       {visibleCols.includes('updatedAt') && <td className="whitespace-nowrap muted tabular-nums">{formatDate(item.updatedAt)}</td>}

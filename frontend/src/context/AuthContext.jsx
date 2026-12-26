@@ -57,8 +57,13 @@ export function AuthProvider({ children }) {
   const canCreateActionIn = (project) => hasPermission(PERMISSIONS.ACTIONS_CREATE)
     || (hasPermission(PERMISSIONS.PROJECTS_CREATE) && !!project && project.created_by_user_id === user?.id);
 
+  // Same rule as canEditAction (backend rbac.js).
+  const canEditAction = (action) => hasPermission(PERMISSIONS.ACTIONS_EDIT_ANY)
+    || (hasPermission(PERMISSIONS.ACTIONS_EDIT_ASSIGNED) && !!user
+      && (action.assignee?.id === user.id || action.project.createdByUserId === user.id));
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refresh, hasPermission, canCreateActionIn }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, refresh, hasPermission, canCreateActionIn, canEditAction }}>
       {children}
     </AuthContext.Provider>
   );

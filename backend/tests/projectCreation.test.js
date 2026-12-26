@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const request = require('supertest');
-const { initTestDb, closeTestDb, getDb, getApp, login, withAuth, createUser, createArea, createProject, scopeUserToProject } = require('./helpers');
+const { initTestDb, closeTestDb, getDb, getApp, login, withAuth, createUser, createArea, createProject, createAction, scopeUserToProject } = require('./helpers');
 
 // Every role except the read-only ones (Visualizador, Auditor) can create projects and manage their own.
 let app, db, adminId;
@@ -79,10 +79,42 @@ describe('Project creation by role', () => {
       expect((await addAction('CONTRIBUTOR', other)).status).toBe(403);
     });
 
+    it('CONTRIBUTOR edits actions and logs hours (pending approval) in a project they created', async () => {
+      const own = await post(users.CONTRIBUTOR.cookie, { name: 'Edição própria', managerUserId: adminId });
+      const action = (await addAction('CONTRIBUTOR', own.body.id)).body;
+      const edited = await withAuth(request(app).patch(`/api/actions/${action.id}`), users.CONTRIBUTOR.cookie)
+        .send({ status: 'CONCLUÍDO', completionDate: '2026-01-31' });
+      expect(edited.status).toBe(200);
+      expect(edited.body.project.createdByUserId).toBe(users.CONTRIBUTOR.id);
+      const hours = await withAuth(request(app).post('/api/time-entries'), users.CONTRIBUTOR.cookie)
+        .send({ actionId: action.id, entryDate: '2026-01-10', hours: 2, type: 'ACTUAL' });
+      expect(hours.status).toBe(201);
+      expect(hours.body.approvalStatus).toBe('PENDING');
+      const entry = await withAuth(request(app).patch(`/api/time-entries/${hours.body.id}`), users.CONTRIBUTOR.cookie).send({ hours: 3 });
+      expect(entry.status).toBe(200);
+    });
+
+    it('CONTRIBUTOR cannot edit, log hours or move actions into a project they did not create', async () => {
+      const other = await createProject(db, 'Compartilhado para edição');
+      await scopeUserToProject(db, users.CONTRIBUTOR.id, other);
+      const foreign = await createAction(db, { projectId: other, areaId });
+      const patch = (id, body) => withAuth(request(app).patch(`/api/actions/${id}`), users.CONTRIBUTOR.cookie).send(body);
+      expect((await patch(foreign.businessId, { observations: 'x' })).status).toBe(403);
+      const hours = await withAuth(request(app).post('/api/time-entries'), users.CONTRIBUTOR.cookie)
+        .send({ actionId: foreign.businessId, entryDate: '2026-01-10', hours: 2, type: 'ACTUAL' });
+      expect(hours.status).toBe(403);
+
+      const own = await post(users.CONTRIBUTOR.cookie, { name: 'Origem da mudança', managerUserId: adminId });
+      const action = (await addAction('CONTRIBUTOR', own.body.id)).body;
+      expect((await patch(action.id, { projectId: other })).status).toBe(403);
+    });
+
     it.each(['VIEWER', 'AUDITOR'])('%s cannot add actions, even to a project they created under another role', async (role) => {
       const project = await createProject(db, `Antigo de ${role}`);
       await db.run('UPDATE projects SET created_by_user_id = ? WHERE id = ?', users[role].id, project);
       expect((await addAction(role, project)).status).toBe(403);
+      const action = await createAction(db, { projectId: project, areaId });
+      expect((await withAuth(request(app).patch(`/api/actions/${action.businessId}`), users[role].cookie).send({ observations: 'x' })).status).toBe(403);
     });
   });
 

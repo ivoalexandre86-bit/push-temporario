@@ -21,7 +21,7 @@ import { attachmentUrl } from '../components/AttachmentsMenu';
 export default function ActionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, hasPermission } = useAuth();
+  const { hasPermission, canCreateActionIn, canEditAction } = useAuth();
   const toast = useToast();
   const { projects, areas, people } = useCatalogs();
   const { listsFor } = useProjectLists();
@@ -56,11 +56,9 @@ export default function ActionDetail() {
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (!action) return null;
 
-  const canEditAny = hasPermission(PERMISSIONS.ACTIONS_EDIT_ANY);
-  const canEditAssigned = hasPermission(PERMISSIONS.ACTIONS_EDIT_ASSIGNED) && action.assignee?.id === user.id;
-  const canEdit = canEditAny || canEditAssigned;
+  const canEdit = canEditAction(action);
   const canDelete = hasPermission(PERMISSIONS.ACTIONS_DELETE);
-  const canLogHours = hasPermission(PERMISSIONS.HOURS_EDIT) && (canEditAny || canEditAssigned);
+  const canLogHours = hasPermission(PERMISSIONS.HOURS_EDIT) && canEdit;
   const canApproveHours = hasPermission(PERMISSIONS.HOURS_APPROVE);
   const canComment = hasPermission(PERMISSIONS.COMMENTS_CREATE);
   const canAttach = hasPermission(PERMISSIONS.ATTACHMENTS_CREATE);
@@ -282,7 +280,7 @@ export default function ActionDetail() {
               <FieldView label="Projeto" editable={canEdit}>
                 {canEdit ? (
                   <select value={editForm.projectId} onChange={(e) => setEditForm((f) => ({ ...f, projectId: e.target.value }))} className="input">
-                    {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    {projects.filter((p) => p.id === action.project.id || canCreateActionIn(p)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 ) : <p>{action.project.name}</p>}
               </FieldView>

@@ -2,7 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const db = require('../db/connection');
 const { authenticate } = require('../middleware/auth');
-const { requirePermission, canAccessProject } = require('../middleware/rbac');
+const { requirePermission, canAccessProject, canEditAction } = require('../middleware/rbac');
 const { PERMISSIONS } = require('../permissions');
 const auditService = require('../services/auditService');
 const { AppError } = require('../middleware/errorHandler');
@@ -35,9 +35,7 @@ router.post('/', requirePermission(PERMISSIONS.HOURS_EDIT), async (req, res, nex
     if (!action || action.deleted_at) throw new AppError(404, 'NOT_FOUND', 'Ação não encontrada.');
     if (!(await canAccessProject(req.user, action.project_id))) throw new AppError(403, 'FORBIDDEN', 'Sem acesso a esta ação.');
 
-    const canEditAny = ['ADMIN', 'PROJECT_MANAGER'].includes(req.user.role_key);
-    const canEditAssigned = req.user.role_key === 'CONTRIBUTOR' && action.assignee_user_id === req.user.id;
-    if (!canEditAny && !canEditAssigned) throw new AppError(403, 'FORBIDDEN', 'Você só pode lançar horas em ações atribuídas a você.');
+    if (!(await canEditAction(req.user, action))) throw new AppError(403, 'FORBIDDEN', 'Você só pode lançar horas em ações atribuídas a você ou de projetos que você criou.');
 
     const approvalStatus = req.user.role_key === 'CONTRIBUTOR' ? 'PENDING' : 'APPROVED';
 
@@ -73,9 +71,7 @@ router.patch('/:id', requirePermission(PERMISSIONS.HOURS_EDIT), async (req, res,
     if (!action || action.deleted_at) throw new AppError(404, 'NOT_FOUND', 'Ação não encontrada.');
     if (!(await canAccessProject(req.user, action.project_id))) throw new AppError(403, 'FORBIDDEN', 'Sem acesso a esta ação.');
 
-    const canEditAny = ['ADMIN', 'PROJECT_MANAGER'].includes(req.user.role_key);
-    const canEditAssigned = req.user.role_key === 'CONTRIBUTOR' && action.assignee_user_id === req.user.id;
-    if (!canEditAny && !canEditAssigned) throw new AppError(403, 'FORBIDDEN', 'Você só pode editar lançamentos de ações atribuídas a você.');
+    if (!(await canEditAction(req.user, action))) throw new AppError(403, 'FORBIDDEN', 'Você só pode editar lançamentos de ações atribuídas a você ou de projetos que você criou.');
 
     const body = updateSchema.parse(req.body);
     const merged = {
