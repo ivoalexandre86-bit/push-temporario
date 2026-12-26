@@ -16,7 +16,7 @@ router.get('/', async (req, res, next) => {
 
 const upsertSchema = z.object({
   name: z.string().min(1),
-  filters: z.record(z.any()),
+  filters: z.record(z.string(), z.any()),
   columns: z.array(z.string()).optional(),
 });
 

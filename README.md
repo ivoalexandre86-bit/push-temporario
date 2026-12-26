@@ -250,7 +250,7 @@ cd backend
 npm test
 ```
 
-47 testes (Vitest + Supertest), cada arquivo roda em processo isolado
+Vitest + Supertest (o total de testes aparece no fim da execução). Cada arquivo roda em processo isolado
 (`pool: 'forks'`) contra sua própria instância efêmera do
 [`@electric-sql/pglite`](https://pglite.dev/) — um Postgres compilado para
 WASM, sem precisar instalar/rodar um servidor Postgres real — exercitando o
@@ -274,6 +274,15 @@ mesmo dialeto SQL usado em produção:
 - `export.test.js` — exportação CSV/XLSX respeitando os filtros aplicados,
   cabeçalhos em português, metadados de filtro, evento de auditoria de
   exportação.
+- `attachments.test.js` — envio, abertura e download de anexos guardados no
+  banco.
+- `passwordSelfService.test.js` — perfil, troca de senha e "Esqueci minha
+  senha".
+- `validationMessages.test.js` — mensagens de validação em português e visões
+  salvas.
+
+Os demais arquivos de `backend/tests` cobrem projetos, listas, totais e edição
+no grid, relatórios e a reescrita de texto com IA.
 
 ## Ambientes: teste local vs produção
 
@@ -360,18 +369,18 @@ Os mesmos passos gerais se aplicam sem depender do Render:
 5. Coloque atrás de HTTPS — os cookies de sessão são marcados `Secure`
    automaticamente quando `NODE_ENV=production`.
 
-### Limitação conhecida: anexos de arquivo
+### Anexos de arquivo
 
-Uploads de anexo (`backend/src/routes/actions.js`, rota
-`/attachments`) ainda gravam no **disco local** do servidor
-(`backend/data/uploads`), não no Postgres. Isso é independente da migração
-do banco: o disco de um Web Service do Render é **efêmero** — qualquer
-arquivo enviado é perdido no próximo deploy/restart, a menos que um disco
-persistente pago seja anexado ao serviço, ou os anexos sejam migrados para
-um armazenamento de objetos (S3, Cloudflare R2, etc.). Nenhum anexo existe
-nos dados reais até o momento desta migração, então isso não afeta os dados
-já migrados — mas vale resolver antes de o time começar a anexar arquivos
-pelo site.
+Os anexos das ações são gravados **no próprio Postgres** (coluna
+`attachments.content`, migration `0009_attachment_content.sql`), então
+continuam disponíveis depois de cada deploy ou reinício do Render e entram nos
+backups do banco. O limite é de 15 MB por arquivo, com lista de tipos
+permitidos (`ALLOWED_MIME` em `backend/src/routes/actions.js`).
+
+- Anexos enviados antes dessa mudança ficavam no disco do servidor
+  (`backend/data/uploads`), que o Render apaga a cada deploy. Se o arquivo não
+  existir mais, o sistema avisa e pede para enviá-lo de novo.
+- Os anexos ocupam espaço do banco: acompanhe o uso no painel do Render.
 
 ## Segurança antes de publicar
 
@@ -401,9 +410,8 @@ dessas etapas já vêm resolvidas pelo `render.yaml`, marcadas abaixo):
       correto/esperado. Ainda assim, é uma boa prática pedir para cada
       pessoa trocar a própria senha (tela de perfil) no primeiro acesso pelo
       site.
-- [ ] **Anexos de arquivo**: ver a limitação conhecida na seção anterior
-      (disco efêmero no Render) — resolver antes do time depender dessa
-      funcionalidade em produção.
+- [x] **Anexos de arquivo**: gravados no Postgres, não se perdem no deploy
+      (ver [Anexos de arquivo](#anexos-de-arquivo)).
 - [ ] **HTTPS**: garantido automaticamente pelo Render (todo Web Service
       recebe um domínio `*.onrender.com` com HTTPS); se publicar em outro
       provedor sem HTTPS gerenciado, configure um proxy reverso com
@@ -436,13 +444,18 @@ foi desenhado para suportar todas elas sem quebrar mudanças:
 - **Campos customizados, notificações e integrações**: não implementados
   nesta entrega, mas o modelo (entidades normalizadas + auditoria genérica)
   foi desenhado para acomodá-los depois sem migração destrutiva.
-- **Seleção de colunas na tabela de ações**: implementada de forma simples
-  (lista fixa de colunas exibida); a extensão para permitir esconder/reordenar
-  colunas livremente é direta a partir do que já existe.
+- **Seleção de colunas**: nas tabelas de ações e de projetos dá para esconder e
+  mostrar colunas (a escolha fica salva no navegador); mudar a ordem delas
+  ainda não é possível.
 - **Formato de `<input type="date">`**: o navegador controla a exibição do
   seletor de data nativo conforme o idioma do sistema operacional/navegador
   do usuário; o valor armazenado e todas as exibições somente-leitura seguem
   `dd/MM/yyyy` conforme exigido.
-- **Dependência `xlsx`**: não é usada — trocada por `exceljs` (mantido
-  ativamente) especificamente para evitar as vulnerabilidades conhecidas do
-  pacote `xlsx`/SheetJS.
+- **Dependência `xlsx`**: não é usada — trocada por `exceljs` especificamente
+  para evitar as vulnerabilidades conhecidas do pacote `xlsx`/SheetJS. O
+  `exceljs` ainda pede versões antigas de `unzipper` e `uuid`; o bloco
+  `overrides` de `backend/package.json` força as versões corrigidas.
+- **Atualizar bibliotecas**: rode `npm audit` em `backend` e em `frontend`. Se
+  o npm 10 falhar com `Cannot read properties of null (reading 'edgesOut')` ao
+  mudar versões no backend, use `npx npm@12 install`; a instalação normal pelo
+  `package-lock.json` não é afetada.
