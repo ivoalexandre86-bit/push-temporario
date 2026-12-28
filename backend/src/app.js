@@ -16,6 +16,7 @@ const dashboardRoutes = require('./routes/dashboard');
 const reportRoutes = require('./routes/reports');
 const auditRoutes = require('./routes/audit');
 const peopleRoutes = require('./routes/people');
+const teamRoutes = require('./routes/teams');
 const savedViewRoutes = require('./routes/savedViews');
 const meRoutes = require('./routes/me');
 
@@ -62,6 +63,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/people', peopleRoutes);
+app.use('/api/teams', teamRoutes);
 app.use('/api/saved-views', savedViewRoutes);
 
 app.use('/api', notFoundHandler);

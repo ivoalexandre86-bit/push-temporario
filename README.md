@@ -137,7 +137,9 @@ schema completo com todos os campos, tipos e constraints):
 - `projects`, `areas` — catálogos de projeto e área/processo (marcados como
   `is_imported = 1` quando vieram da planilha original).
 - `people` — catálogo de responsáveis ("QUEM"), populado a partir dos dados
-  importados.
+  importados. Guarda também cargo, área, contato e o usuário do sistema de
+  cada pessoa (`user_id`, opcional), editados em Configurações > Equipe.
+- `teams`, `team_members` — equipes e as pessoas (`people`) de cada uma.
 - `actions` — a entidade central ("Plano de Ação"). Contém `uuid` (chave
   interna) e `business_id` (o ID original da planilha, imutável e nunca
   reutilizado), além de todos os campos originais e os novos campos de

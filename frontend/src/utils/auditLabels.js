@@ -8,6 +8,7 @@ export const AUDIT_ENTITY_LABELS = {
   PROJECT: 'Projeto',
   AREA: 'Área/Processo',
   PERSON: 'Responsável',
+  TEAM: 'Equipe',
   USER: 'Usuário',
   TIME_ENTRY: 'Lançamento de horas',
   AUTH: 'Acesso (login)',
@@ -64,6 +65,9 @@ export const AUDIT_FIELD_LABELS = {
   areaScope: 'Áreas com acesso',
   projectPeople: 'Responsáveis do projeto',
   projectAreas: 'Áreas/processos do projeto',
+  // equipe
+  job_title: 'Cargo', email: 'E-mail', phone: 'Telefone', area_name: 'Área/Processo',
+  user_name: 'Usuário do sistema', teamMembers: 'Membros da equipe',
   // time entries
   hours: 'Horas',
   type: 'Tipo',

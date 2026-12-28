@@ -56,6 +56,45 @@ describe('Editable responsible list (/api/people)', () => {
   });
 });
 
+describe('Team registry (Configurações > Equipe)', () => {
+  const add = (body) => withAuth(request(app).post('/api/people'), adminCookie).send(body);
+  const edit = (id, body) => withAuth(request(app).patch(`/api/people/${id}`), adminCookie).send(body);
+  const team = async (cookie = adminCookie) => withAuth(request(app).get('/api/people/team'), cookie);
+  const member = async (id) => (await team()).body.items.find((p) => p.id === id);
+
+  it('stores cargo, área and contact, and a partial edit keeps the other fields', async () => {
+    const areaId = (await db.run("INSERT INTO areas (name) VALUES ('Área Equipe') RETURNING id")).lastInsertRowid;
+    const { status, body: { id } } = await add({ name: 'Ana Equipe', jobTitle: ' Analista ', email: 'ana@equipe.local', phone: '(11) 90000-0000', areaId });
+    expect(status).toBe(201);
+    expect(await member(id)).toMatchObject({ job_title: 'Analista', email: 'ana@equipe.local', phone: '(11) 90000-0000', area_name: 'Área Equipe' });
+
+    expect((await edit(id, { active: false })).status).toBe(200);
+    expect(await member(id)).toMatchObject({ active: 0, job_title: 'Analista', email: 'ana@equipe.local', area_id: areaId });
+
+    expect((await edit(id, { phone: '', areaId: null, jobTitle: 'Coordenadora' })).status).toBe(200);
+    expect(await member(id)).toMatchObject({ phone: null, area_id: null, job_title: 'Coordenadora' });
+    const audit = await db.all("SELECT field_name, old_value, new_value FROM audit_log WHERE entity_type = 'PERSON' AND entity_id = ?", String(id));
+    expect(audit).toContainEqual({ field_name: 'area_name', old_value: 'Área Equipe', new_value: null });
+  });
+
+  it('rejects an invalid or repeated e-mail, an unknown área and a missing name', async () => {
+    const invalid = await add({ name: 'E-mail Ruim', email: 'sem-arroba' });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.message).toContain('Informe um e-mail válido.');
+    const first = await add({ name: 'Dono do E-mail', email: 'dono@equipe.local' });
+    expect((await add({ name: 'Outro Dono', email: 'DONO@equipe.local' })).status).toBe(409);
+    expect((await edit(first.body.id, { email: 'dono@equipe.local' })).status).toBe(200);
+    expect((await add({ name: 'Área Inexistente', areaId: 999999 })).status).toBe(400);
+    expect((await add({ jobTitle: 'Sem nome' })).body.message).toContain('Informe o nome do responsável.');
+  });
+
+  it('shows contact details only to who manages the team', async () => {
+    expect((await team(viewerCookie)).status).toBe(403);
+    const list = await withAuth(request(app).get('/api/people'), viewerCookie);
+    expect(Object.keys(list.body.items[0]).sort()).toEqual(['active', 'id', 'name']);
+  });
+});
+
 describe('Editable área/processo list (/api/areas)', () => {
   it('adds, renames and inactivates an área/processo', async () => {
     const created = await withAuth(request(app).post('/api/areas'), adminCookie).send({ name: 'Processo Novo' });

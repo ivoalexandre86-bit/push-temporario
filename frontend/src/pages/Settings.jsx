@@ -1,3 +1,4 @@
+import SettingsHeader from '../components/SettingsHeader';
 import { THEME_OPTIONS, setThemePreference, useThemePreference } from '../utils/theme';
 
 export default function Settings() {
@@ -5,12 +6,11 @@ export default function Settings() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Configurações</h1>
-      <p className="text-sm text-gray-500 mb-6">Preferências deste navegador.</p>
+      <SettingsHeader />
 
       <section className="bg-white border border-[var(--color-border)] rounded-xl p-5">
         <h2 className="text-base font-semibold text-gray-900">Aparência</h2>
-        <p className="text-sm text-gray-500 mb-4">Escolha entre o modo claro e o modo escuro.</p>
+        <p className="text-sm text-gray-500 mb-4">Escolha entre o modo claro e o modo escuro. Vale só para este navegador.</p>
         <div role="radiogroup" aria-label="Aparência" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {THEME_OPTIONS.map((opt) => {
             const selected = theme === opt.value;
