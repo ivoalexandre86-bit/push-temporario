@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
+import { ChatProvider } from './context/ChatContext';
 import { Loading } from './components/Loading';
 
 import Login from './pages/Login';
@@ -16,6 +17,7 @@ import Reports from './pages/Reports';
 import Audit from './pages/Audit';
 import AdminUsers from './pages/AdminUsers';
 import CatalogLists from './pages/CatalogLists';
+import Conversations from './pages/Conversations';
 import Settings from './pages/Settings';
 import NotFound from './pages/NotFound';
 import Forbidden from './pages/Forbidden';
@@ -46,7 +48,9 @@ export default function App() {
       <Route
         element={
           <ProtectedRoute>
-            <Layout />
+            <ChatProvider>
+              <Layout />
+            </ChatProvider>
           </ProtectedRoute>
         }
       >
@@ -58,6 +62,8 @@ export default function App() {
         <Route path="/projetos/:id" element={<ProjectWorkspace />} />
         <Route path="/horas" element={<Hours />} />
         <Route path="/relatorios" element={<Reports />} />
+        <Route path="/conversas" element={<Conversations />} />
+        <Route path="/conversas/:id" element={<Conversations />} />
         <Route path="/configuracoes" element={<Settings />} />
         <Route path="/auditoria" element={<ProtectedRoute permission="audit.view"><Audit /></ProtectedRoute>} />
         <Route path="/listas" element={<ProtectedRoute permission="areas.manage"><CatalogLists /></ProtectedRoute>} />

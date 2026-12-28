@@ -55,6 +55,21 @@ async function allowedProjectIds(user) {
   return rows.map((r) => r.project_id).sort((a, b) => a - b);
 }
 
+/** The inverse of allowedProjectIds: active users who can see a project. */
+async function usersWithProjectAccess(projectId) {
+  const globalRoles = [...GLOBAL_SCOPE_ROLES];
+  return db.all(`
+    SELECT u.id, u.name, u.email
+    FROM users u JOIN roles r ON r.id = u.role_id
+    WHERE u.active = 1 AND (
+      r.key IN (${globalRoles.map(() => '?').join(',')})
+      OR EXISTS (SELECT 1 FROM user_project_scope s WHERE s.user_id = u.id AND s.project_id = ?)
+      OR EXISTS (SELECT 1 FROM projects p WHERE p.id = ? AND (p.manager_user_id = u.id OR p.created_by_user_id = u.id))
+    )
+    ORDER BY u.name
+  `, ...globalRoles, projectId, projectId);
+}
+
 /** Returns the set of area IDs a user is allowed to see, or null meaning "all" (no restriction configured). */
 async function allowedAreaIds(user) {
   if (hasGlobalScope(user)) return null;
@@ -102,6 +117,7 @@ module.exports = {
   roleHasPermission,
   hasGlobalScope,
   allowedProjectIds,
+  usersWithProjectAccess,
   allowedAreaIds,
   canAccessProject,
   canCreateActionIn,

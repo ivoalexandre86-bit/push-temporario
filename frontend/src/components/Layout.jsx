@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useChat } from '../context/ChatContext';
 import { PERMISSIONS, ROLE_LABELS } from '../utils/constants';
 import ChangePasswordModal from './ChangePasswordModal';
 import ProfileModal from './ProfileModal';
+import UnreadBadge from './UnreadBadge';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Painel', icon: '📊' },
   { to: '/acoes', label: 'Ações', icon: '📋' },
   { to: '/projetos', label: 'Projetos', icon: '🗂️' },
+  { to: '/conversas', label: 'Conversas', icon: '💬' },
   { to: '/horas', label: 'Horas', icon: '⏱️' },
   { to: '/relatorios', label: 'Relatórios', icon: '📈' },
   { to: '/listas', label: 'Listas', icon: '📝', permission: PERMISSIONS.AREAS_MANAGE },
@@ -19,6 +22,7 @@ const NAV_ITEMS = [
 
 export default function Layout() {
   const { user, logout, hasPermission } = useAuth();
+  const { unreadTotal } = useChat();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -29,7 +33,8 @@ export default function Layout() {
     navigate('/login');
   };
 
-  const items = NAV_ITEMS.filter((i) => !i.permission || hasPermission(i.permission));
+  const items = NAV_ITEMS.filter((i) => !i.permission || hasPermission(i.permission))
+    .map((i) => (i.to === '/conversas' ? { ...i, badge: unreadTotal } : i));
 
   return (
     <div className="min-h-screen flex bg-[var(--color-bg)]">
@@ -52,11 +57,12 @@ export default function Layout() {
         <header className="sticky top-0 z-30 bg-white border-b border-[var(--color-border)] px-4 md:px-6 h-14 flex items-center justify-between no-print">
           <div className="flex items-center gap-3">
             <button
-              className="md:hidden p-2 -ml-2 text-gray-600"
-              aria-label="Abrir menu"
+              className="relative md:hidden p-2 -ml-2 text-gray-600"
+              aria-label={unreadTotal ? 'Abrir menu (há mensagens não lidas)' : 'Abrir menu'}
               onClick={() => setMobileOpen(true)}
             >
               ☰
+              {unreadTotal > 0 && <span className="absolute top-1 right-0.5 w-2.5 h-2.5 rounded-full bg-red-600" aria-hidden="true" />}
             </button>
             <span className="font-semibold text-gray-800 md:hidden">Gestão de Projetos</span>
           </div>
@@ -113,6 +119,7 @@ function SidebarContent({ items, onNavigate }) {
           >
             <span aria-hidden="true">{item.icon}</span>
             {item.label}
+            {item.badge > 0 && <UnreadBadge count={item.badge} className="ml-auto" />}
           </NavLink>
         ))}
       </nav>
