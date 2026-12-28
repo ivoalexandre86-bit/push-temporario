@@ -7,6 +7,8 @@ const ChatContext = createContext(null);
 // covers whatever happens while that connection is down.
 const FALLBACK_REFRESH_MS = 60 * 1000;
 const RECONNECT_MS = 15 * 1000;
+// Notices come in bursts (new message, then its "read"): refresh the list once.
+const BURST_MS = 300;
 
 export function ChatProvider({ children }) {
   const [conversations, setConversations] = useState(null); // null = not loaded yet
@@ -35,8 +37,9 @@ export function ChatProvider({ children }) {
   useEffect(() => {
     let source;
     let reconnect;
+    let burst = null;
     const announce = (event) => {
-      refresh();
+      burst ??= setTimeout(() => { burst = null; refresh(); }, BURST_MS);
       listeners.current.forEach((listener) => listener(event));
     };
     const connect = () => {
@@ -56,6 +59,7 @@ export function ChatProvider({ children }) {
     return () => {
       source.close();
       clearTimeout(reconnect);
+      clearTimeout(burst);
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisible);
     };

@@ -24,7 +24,7 @@ function mergeLatest(current, page) {
 /** One open conversation. Mount with key={id} so each conversation starts clean. */
 export default function ConversationPanel({ id }) {
   const { user } = useAuth();
-  const { refresh, subscribe } = useChat();
+  const { subscribe } = useChat();
   const toast = useToast();
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState({ items: [], hasMore: false });
@@ -40,13 +40,14 @@ export default function ConversationPanel({ id }) {
   const previousHeight = useRef(null); // set while older messages are being added on top
   const lastRead = useRef(0);
 
-  const load = useCallback(async () => {
+  /** Loads the latest messages and, unless `onlyMessages`, the title and participants. */
+  const load = useCallback(async ({ onlyMessages = false } = {}) => {
     try {
-      const [info, page] = await Promise.all([
-        api.get(`/chat/conversations/${id}`),
+      const [page, info] = await Promise.all([
         api.get(`/chat/conversations/${id}/messages`),
+        onlyMessages ? null : api.get(`/chat/conversations/${id}`),
       ]);
-      setConversation(info);
+      if (info) setConversation(info);
       setMessages((current) => mergeLatest(current, page));
       setError('');
     } catch (err) {
@@ -71,7 +72,7 @@ export default function ConversationPanel({ id }) {
         }));
         return;
       }
-      load();
+      load({ onlyMessages: !!event });
     });
   }, [id, load, subscribe]);
 
@@ -82,12 +83,12 @@ export default function ConversationPanel({ id }) {
     const markRead = () => {
       if (!newestId || newestId <= lastRead.current || document.visibilityState !== 'visible') return;
       lastRead.current = newestId;
-      api.post(`/chat/conversations/${id}/read`, { messageId: newestId }).then(refresh).catch(() => { lastRead.current = 0; });
+      api.post(`/chat/conversations/${id}/read`, { messageId: newestId }).catch(() => { lastRead.current = 0; }); // the "read" notice updates the counters
     };
     markRead();
     document.addEventListener('visibilitychange', markRead);
     return () => document.removeEventListener('visibilitychange', markRead);
-  }, [id, newestId, refresh]);
+  }, [id, newestId]);
 
   // Follow new messages only when already at the end; keep the reading position otherwise.
   useLayoutEffect(() => {
@@ -129,7 +130,6 @@ export default function ConversationPanel({ id }) {
       atBottom.current = true;
       setDraft('');
       setMessages((current) => mergeLatest(current, { items: [message], hasMore: false }));
-      refresh();
     } catch (err) {
       toast.error(err.message); // the text stays in the box
     } finally {
@@ -147,7 +147,6 @@ export default function ConversationPanel({ id }) {
         ...current,
         items: current.items.map((m) => (m.id === message.id ? { ...m, body: '', deleted: true } : m)),
       }));
-      refresh();
     } catch (err) {
       toast.error(err.message);
     }
@@ -157,7 +156,7 @@ export default function ConversationPanel({ id }) {
     return (
       <div className="flex-1">
         <BackLink />
-        <ErrorState message={error} onRetry={load} />
+        <ErrorState message={error} onRetry={() => load()} />
       </div>
     );
   }

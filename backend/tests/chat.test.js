@@ -183,6 +183,16 @@ describe('Team conversations', () => {
   });
 });
 
+describe('Rate limit', () => {
+  it('is counted per person, so a busy chat does not lock the rest of the system', async () => {
+    const busy = await createLoggedUser('Eva', 'VIEWER');
+    for (let i = 0; i < 300; i += 1) await get(busy, '/conversations');
+    expect((await get(busy, '/conversations')).status).toBe(429);
+    expect((await get(ana, '/conversations')).status).toBe(200);
+    expect((await withAuth(request(app).get('/api/projects'), busy.cookie)).status).toBe(200);
+  });
+});
+
 describe('Live notices', () => {
   it('reach the participants only, without the message text', async () => {
     server = app.listen(0);

@@ -2,6 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const db = require('../db/connection');
 const { authenticate } = require('../middleware/auth');
+const { chatLimiter } = require('../middleware/rateLimiters');
 const { AppError } = require('../middleware/errorHandler');
 const chat = require('../services/chatService');
 const chatEvents = require('../services/chatEvents');
@@ -10,7 +11,7 @@ const chatEvents = require('../services/chatEvents');
 // data. Messages are deliberately left out of the audit log, which
 // administrators and auditors read.
 const router = express.Router();
-router.use(authenticate);
+router.use(authenticate, chatLimiter);
 
 const PAGE_SIZE = 50;
 const MAX_LENGTH = 4000;

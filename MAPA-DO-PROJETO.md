@@ -38,7 +38,7 @@ Sistema de Gestão/
 │   │   │   ├── connection.js    ← conexão com o PostgreSQL
 │   │   │   ├── localDb.js       ← banco embutido usado no seu PC
 │   │   │   ├── migrate.js       ← cria/atualiza as tabelas
-│   │   │   ├── migrations/      ← cada mudança de tabela, em ordem (0001…0011)
+│   │   │   ├── migrations/      ← cada mudança de tabela, em ordem (0001…0012)
 │   │   │   └── seed.js          ← cria papéis e contas de demonstração
 │   │   ├── routes/              ← os "endereços" da API (um arquivo por assunto)
 │   │   ├── services/            ← regras de negócio reutilizáveis
@@ -107,12 +107,14 @@ Sistema de Gestão/
 | `reports.js` | Relatórios e exportação |
 | `savedViews.js` | Filtros salvos pelo usuário |
 | `audit.js` | Histórico de alterações (auditoria) |
+| `chat.js` | Conversas entre usuários, equipes e projetos |
 | `adminMigrateData.js` | Endpoint temporário de migração de dados (para remover depois) |
 
 ### Serviços (`backend/src/services/`): regras reaproveitadas
 
 - `actionsService.js` e `actionFilters.js`: regras e filtros das ações.
 - `auditService.js` e `auditLabels.js`: grava e traduz o histórico de alterações.
+- `chatService.js` e `chatEvents.js`: quem participa de cada conversa e os avisos de mensagem nova.
 - `exportService.js`: gera XLSX/CSV.
 - `monthlySeries.js`: séries mensais para os gráficos.
 - `passwordPolicy.js`: regras de senha forte.
@@ -157,6 +159,7 @@ Um arquivo por assunto (permissões, filtros, horas, exportação, status…). R
 | `Hours.jsx` | Lançamento de horas |
 | `Reports.jsx` | Relatórios e exportações |
 | `Audit.jsx` | Histórico de alterações |
+| `Conversations.jsx` | Conversas (particular, de equipe e de projeto) |
 | `AdminUsers.jsx` | Gestão de usuários |
 | `CatalogLists.jsx` | Listas e catálogos editáveis |
 | `Settings.jsx` | Configurações: aparência |
