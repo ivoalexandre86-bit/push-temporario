@@ -18,7 +18,7 @@ const db = require('../src/db/connection');
 
 const TABLES = [
   'audit_log', 'import_batches', 'attachments', 'comments', 'time_entries',
-  'saved_views', 'actions', 'people', 'user_area_scope', 'user_project_scope',
+  'saved_views', 'actions', 'team_members', 'teams', 'people', 'user_area_scope', 'user_project_scope',
   'areas', 'projects', 'sessions', 'password_reset_tokens', 'users',
   'role_permissions', 'permissions', 'roles',
 ];

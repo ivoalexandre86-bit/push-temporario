@@ -38,7 +38,7 @@ Sistema de Gestão/
 │   │   │   ├── connection.js    ← conexão com o PostgreSQL
 │   │   │   ├── localDb.js       ← banco embutido usado no seu PC
 │   │   │   ├── migrate.js       ← cria/atualiza as tabelas
-│   │   │   ├── migrations/      ← cada mudança de tabela, em ordem (0001…0010)
+│   │   │   ├── migrations/      ← cada mudança de tabela, em ordem (0001…0011)
 │   │   │   └── seed.js          ← cria papéis e contas de demonstração
 │   │   ├── routes/              ← os "endereços" da API (um arquivo por assunto)
 │   │   ├── services/            ← regras de negócio reutilizáveis
@@ -100,7 +100,8 @@ Sistema de Gestão/
 | `projects.js` | Projetos (lista, criar, editar, status, prioridade, listas de projetos) |
 | `actions.js` | Ações do plano (o coração do sistema), anexos, edição em massa |
 | `areas.js` | Áreas/processos |
-| `people.js` | Pessoas responsáveis |
+| `teams.js` | Equipes e seus membros |
+| `people.js` | Pessoas responsáveis e cadastro de equipe |
 | `timeEntries.js` | Lançamento de horas |
 | `dashboard.js` | Números e gráficos do painel |
 | `reports.js` | Relatórios e exportação |
@@ -158,7 +159,8 @@ Um arquivo por assunto (permissões, filtros, horas, exportação, status…). R
 | `Audit.jsx` | Histórico de alterações |
 | `AdminUsers.jsx` | Gestão de usuários |
 | `CatalogLists.jsx` | Listas e catálogos editáveis |
-| `Settings.jsx` | Configurações |
+| `Settings.jsx` | Configurações: aparência |
+| `Team.jsx` | Configurações: cadastro de equipe |
 | `Forbidden.jsx`, `NotFound.jsx` | Sem permissão / página não existe |
 
 ### Componentes (`frontend/src/components/`)
