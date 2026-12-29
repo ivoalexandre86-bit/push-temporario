@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import { Loading, ErrorState } from '../components/Loading';
@@ -10,6 +11,7 @@ export default function CatalogLists() {
       <h1 className="text-xl font-bold text-gray-900 mb-1">Listas</h1>
       <p className="text-sm text-gray-500 mb-4">
         Itens inativos deixam de aparecer ao criar ações, mas continuam nas ações que já os usam.
+        {' '}Cargo, área e contato dos responsáveis ficam em <Link to="/configuracoes/equipe" className="text-blue-600 hover:underline">Configurações &gt; Equipe</Link>.
       </p>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CatalogPanel title="Responsáveis" endpoint="/people" itemLabel="responsável" />

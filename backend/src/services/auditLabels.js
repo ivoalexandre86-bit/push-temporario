@@ -6,6 +6,7 @@ const ENTITY_LABELS = {
   PROJECT: 'Projeto',
   AREA: 'Área/Processo',
   PERSON: 'Responsável',
+  TEAM: 'Equipe',
   USER: 'Usuário',
   TIME_ENTRY: 'Lançamento de horas',
   AUTH: 'Acesso (login)',
@@ -39,6 +40,8 @@ const FIELD_LABELS = {
   start_date: 'Data de início', due_date: 'Prazo', completion_date: 'Data de conclusão', status: 'Status',
   observations: 'Observações', cancellation_reason: 'Motivo do cancelamento', legacy_hours_confirmed: 'Horas legadas confirmadas',
   name: 'Nome', active: 'Ativo', priority: 'Prioridade', notes: 'Observação', manager_user_id: 'Gerente do projeto',
+  job_title: 'Cargo', email: 'E-mail', phone: 'Telefone', area_name: 'Área/Processo',
+  user_name: 'Usuário do sistema', teamMembers: 'Membros da equipe',
   role: 'Papel', projectScope: 'Projetos com acesso', areaScope: 'Áreas com acesso', projectPeople: 'Responsáveis do projeto', projectAreas: 'Áreas/processos do projeto', approval_status: 'Situação da aprovação',
 };
 

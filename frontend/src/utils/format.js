@@ -48,3 +48,8 @@ export function toInputDate(iso) {
   if (!iso) return '';
   return String(iso).slice(0, 10);
 }
+
+/** Lower-case text without accents, for searches: "joao" finds "João". */
+export function normalize(text) {
+  return (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
