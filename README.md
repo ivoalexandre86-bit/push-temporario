@@ -152,6 +152,8 @@ schema completo com todos os campos, tipos e constraints):
 - `attachments`, `comments` — anexos e comentários por ação.
 - `import_batches` — resumo de cada execução do importador (linhas
   processadas, inseridas, rejeitadas, com exceção).
+- `chat_conversations`, `chat_messages`, `chat_reads` — conversas (chat),
+  mensagens e até onde cada pessoa leu.
 - `saved_views` — visões salvas (filtros + colunas) por usuário.
 
 ## Papéis e permissões
@@ -167,6 +169,23 @@ schema completo com todos os campos, tipos e constraints):
 O controle é aplicado tanto na interface quanto na API — tentar acessar uma
 ação de outro projeto manipulando a URL/ID retorna `403 Forbidden` (validado
 em teste automatizado, veja `tests/permissions.test.js`).
+
+### Conversas (chat)
+
+A tela **Conversas** está disponível para todos os papéis, inclusive os de
+somente leitura. Quem participa é calculado na hora, nunca copiado:
+
+- **Particular**: só as duas pessoas. Nem o Administrador consegue ler pelo
+  sistema.
+- **Projeto**: todos que enxergam o projeto, incluindo Administradores e
+  Auditores.
+- **Equipe**: membros ativos da equipe cujo cadastro está ligado a um usuário.
+
+O texto das mensagens não vai para a auditoria. O autor pode apagar as próprias
+mensagens, e o texto é removido do banco. Os avisos de mensagem nova chegam por
+Server-Sent Events (`/api/chat/events`), guardados na memória do processo: com
+mais de uma instância do servidor, parte dos avisos só apareceria na atualização
+automática de 60 segundos.
 
 ## Importação da planilha original
 
@@ -276,6 +295,8 @@ mesmo dialeto SQL usado em produção:
 - `export.test.js` — exportação CSV/XLSX respeitando os filtros aplicados,
   cabeçalhos em português, metadados de filtro, evento de auditoria de
   exportação.
+- `chat.test.js` — quem lê e escreve em cada tipo de conversa, não lidas,
+  histórico e avisos em tempo real.
 - `attachments.test.js` — envio, abertura e download de anexos guardados no
   banco.
 - `passwordSelfService.test.js` — perfil, troca de senha e "Esqueci minha

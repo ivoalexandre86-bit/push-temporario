@@ -22,13 +22,26 @@ const passwordResetLimiter = rateLimit({
   message: { error: 'RATE_LIMITED', message: 'Muitas solicitações de redefinição de senha. Tente novamente em alguns minutos.' },
 });
 
-// Looser general-purpose limiter for the whole API.
+// Looser general-purpose limiter for the whole API, except the chat: each
+// message makes every participant's browser fetch it, so an office sharing one
+// IP would use up this budget and lock everyone out of the rest of the system.
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 300,
+  skip: (req) => req.path.startsWith('/chat/'),
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'RATE_LIMITED', message: 'Muitas requisições. Tente novamente em instantes.' },
 });
 
-module.exports = { loginLimiter, passwordResetLimiter, apiLimiter };
+// Chat: per signed-in user instead of per IP. Must run after authenticate().
+const chatLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 300,
+  keyGenerator: (req) => `user-${req.user.id}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'RATE_LIMITED', message: 'Muitas mensagens em pouco tempo. Tente novamente em instantes.' },
+});
+
+module.exports = { loginLimiter, passwordResetLimiter, apiLimiter, chatLimiter };

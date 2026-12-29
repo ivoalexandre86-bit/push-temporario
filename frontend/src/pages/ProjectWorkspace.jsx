@@ -62,6 +62,15 @@ export default function ProjectWorkspace() {
     }
   };
 
+  const openChat = async () => {
+    try {
+      const conversation = await api.post('/chat/conversations', { projectId: Number(id) });
+      navigate(`/conversas/${conversation.id}`);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
   return (
     <div>
       <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
@@ -94,7 +103,12 @@ export default function ProjectWorkspace() {
               : <span className="font-medium text-amber-700">não definido{canManageProject ? ' — clique em “Editar projeto” para definir' : ''}</span>}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {!!project.active && (
+            <button onClick={openChat} className="px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">
+              💬 Conversa do projeto
+            </button>
+          )}
           {canManageProject && (
             <button onClick={() => setShowEdit(true)} className="px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">
               Editar projeto

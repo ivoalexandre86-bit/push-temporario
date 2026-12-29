@@ -19,6 +19,7 @@ const peopleRoutes = require('./routes/people');
 const teamRoutes = require('./routes/teams');
 const savedViewRoutes = require('./routes/savedViews');
 const meRoutes = require('./routes/me');
+const chatRoutes = require('./routes/chat');
 
 const app = express();
 
@@ -65,6 +66,7 @@ app.use('/api/audit', auditRoutes);
 app.use('/api/people', peopleRoutes);
 app.use('/api/teams', teamRoutes);
 app.use('/api/saved-views', savedViewRoutes);
+app.use('/api/chat', chatRoutes);
 
 app.use('/api', notFoundHandler);
 
